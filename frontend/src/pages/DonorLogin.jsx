@@ -342,6 +342,12 @@ function DonorLogin() {
 
 
 
+                <div className="forgot-password-row">
+                    <Link to="/forgot-password?type=donor">
+                        Forgot Password?
+                    </Link>
+                </div>
+
                 <button
 
                     type="submit"

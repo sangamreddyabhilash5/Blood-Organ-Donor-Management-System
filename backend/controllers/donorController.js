@@ -1698,6 +1698,120 @@ const deleteDonor = async(req,res)=>{
 // ======================================================
 
 
+// ======================================================
+// Forgot Password (Send OTP)
+// ======================================================
+
+const forgotDonorPassword = async (req, res) => {
+    try {
+        const email = req.body.email?.trim().toLowerCase();
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter your email address"
+            });
+        }
+
+        const donor = await Donor.findOne({ email });
+        if (!donor) {
+            return res.status(404).json({
+                success: false,
+                message: "No donor account found with this email"
+            });
+        }
+
+        await Otp.deleteMany({ email, userType: "donor" });
+
+        const otp = otpGenerator.generate(6, {
+            upperCaseAlphabets: false,
+            lowerCaseAlphabets: false,
+            specialChars: false,
+            digits: true
+        });
+
+        await Otp.create({
+            email,
+            otp,
+            userType: "donor",
+            expiresAt: new Date(Date.now() + 5 * 60 * 1000)
+        });
+
+        await sendOTP(email, otp);
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset OTP sent to your email"
+        });
+    } catch (error) {
+        console.error("Forgot Donor Password Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to send reset OTP"
+        });
+    }
+};
+
+// ======================================================
+// Reset Password (Verify OTP & Update Password)
+// ======================================================
+
+const resetDonorPassword = async (req, res) => {
+    try {
+        const email = req.body.email?.trim().toLowerCase();
+        const otp = req.body.otp?.trim();
+        const newPassword = req.body.newPassword?.trim();
+
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Email, OTP, and new password are required"
+            });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters"
+            });
+        }
+
+        const otpRecord = await Otp.findOne({ email, otp, userType: "donor" });
+        if (!otpRecord || otpRecord.expiresAt < new Date()) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired OTP"
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        const donor = await Donor.findOneAndUpdate(
+            { email },
+            { password: hashedPassword },
+            { new: true }
+        );
+
+        if (!donor) {
+            return res.status(404).json({
+                success: false,
+                message: "Donor account not found"
+            });
+        }
+
+        await Otp.deleteMany({ email, userType: "donor" });
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset successful. Please login."
+        });
+    } catch (error) {
+        console.error("Reset Donor Password Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to reset password"
+        });
+    }
+};
+
 module.exports = {
 
 
@@ -1708,6 +1822,12 @@ module.exports = {
 
 
     loginDonor,
+
+
+    forgotDonorPassword,
+
+
+    resetDonorPassword,
 
 
     getDonorDashboard,

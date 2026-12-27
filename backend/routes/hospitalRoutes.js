@@ -18,6 +18,10 @@ const {
 
     loginHospital,
 
+    forgotHospitalPassword,
+
+    resetHospitalPassword,
+
     getHospitals,
 
     getHospitalById,
@@ -94,6 +98,30 @@ router.post(
     "/login",
 
     loginHospital
+
+);
+
+// Forgot Hospital Password (Send OTP)
+
+// POST /api/hospitals/forgot-password
+
+router.post(
+
+    "/forgot-password",
+
+    forgotHospitalPassword
+
+);
+
+// Reset Hospital Password
+
+// POST /api/hospitals/reset-password
+
+router.post(
+
+    "/reset-password",
+
+    resetHospitalPassword
 
 );
 

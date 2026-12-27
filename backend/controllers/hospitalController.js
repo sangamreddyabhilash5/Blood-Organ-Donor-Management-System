@@ -1218,6 +1218,120 @@ const deleteHospital = async(req,res)=>{
 
 
 // ======================================================
+// Forgot Hospital Password (Send OTP)
+// ======================================================
+
+const forgotHospitalPassword = async (req, res) => {
+    try {
+        const email = req.body.email?.trim().toLowerCase();
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter hospital email"
+            });
+        }
+
+        const hospital = await Hospital.findOne({ email });
+        if (!hospital) {
+            return res.status(404).json({
+                success: false,
+                message: "No hospital account found with this email"
+            });
+        }
+
+        await Otp.deleteMany({ email, userType: "hospital" });
+
+        const otp = otpGenerator.generate(6, {
+            upperCaseAlphabets: false,
+            lowerCaseAlphabets: false,
+            specialChars: false,
+            digits: true
+        });
+
+        await Otp.create({
+            email,
+            otp,
+            userType: "hospital",
+            expiresAt: new Date(Date.now() + 5 * 60 * 1000)
+        });
+
+        await sendOTP(email, otp);
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset OTP sent to hospital email"
+        });
+    } catch (error) {
+        console.error("Forgot Hospital Password Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to send reset OTP"
+        });
+    }
+};
+
+// ======================================================
+// Reset Hospital Password (Verify OTP & Update Password)
+// ======================================================
+
+const resetHospitalPassword = async (req, res) => {
+    try {
+        const email = req.body.email?.trim().toLowerCase();
+        const otp = req.body.otp?.trim();
+        const newPassword = req.body.newPassword?.trim();
+
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Email, OTP, and new password are required"
+            });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters"
+            });
+        }
+
+        const otpRecord = await Otp.findOne({ email, otp, userType: "hospital" });
+        if (!otpRecord || otpRecord.expiresAt < new Date()) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired OTP"
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        const hospital = await Hospital.findOneAndUpdate(
+            { email },
+            { password: hashedPassword },
+            { new: true }
+        );
+
+        if (!hospital) {
+            return res.status(404).json({
+                success: false,
+                message: "Hospital account not found"
+            });
+        }
+
+        await Otp.deleteMany({ email, userType: "hospital" });
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset successful. Please login."
+        });
+    } catch (error) {
+        console.error("Reset Hospital Password Error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to reset password"
+        });
+    }
+};
+
+// ======================================================
 // Export Controller Functions
 // ======================================================
 
@@ -1232,6 +1346,12 @@ module.exports = {
 
 
     loginHospital,
+
+
+    forgotHospitalPassword,
+
+
+    resetHospitalPassword,
 
 
     getHospitals,

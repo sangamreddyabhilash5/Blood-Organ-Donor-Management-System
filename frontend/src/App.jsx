@@ -23,6 +23,7 @@ import TermsConditions from "./pages/TermsConditions";
 
 import Register from "./pages/Register";
 import DonorLogin from "./pages/DonorLogin";
+import ForgotPassword from "./pages/ForgotPassword";
 import DonorDashboard from "./pages/DonorDashboard";
 
 import Profile from "./pages/Profile";
@@ -112,6 +113,11 @@ element={<Register/>}
 <Route
 path="/donor-login"
 element={<DonorLogin/>}
+/>
+
+<Route
+path="/forgot-password"
+element={<ForgotPassword/>}
 />
 
 

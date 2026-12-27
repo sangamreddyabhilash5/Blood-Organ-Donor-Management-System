@@ -15,6 +15,8 @@ const {
     registerDonor,
     verifyOTP,
     loginDonor,
+    forgotDonorPassword,
+    resetDonorPassword,
     getDonorDashboard,
     getAllDonors,
     getNearbyDonors,
@@ -62,6 +64,18 @@ router.post(
 router.post(
     "/login",
     loginDonor
+);
+
+// Forgot Password (Send OTP)
+router.post(
+    "/forgot-password",
+    forgotDonorPassword
+);
+
+// Reset Password
+router.post(
+    "/reset-password",
+    resetDonorPassword
 );
 
 // ======================================================
